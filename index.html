@@ -23,7 +23,7 @@ small{color:var(--mute)}
 <body>
 <main>
 <h1>সিজিপিএ ক্যালকুলেটর</h1>
-<div id="top"><span>আপনার সিজিপিএ</span><b id="cgpa">০.০০</b><span id="info"></span></div>
+<div id="top"><span>আপনার সিজিপিএ</span><b id="cgpa">০.০০০</b><span id="info"></span></div>
 <section><h2>আগের সেমিস্টারগুলোর ফলাফল</h2>
 <p><label>মোট সম্পন্ন ক্রেডিট<input id="pc" type="number" inputmode="decimal" min="0" step="0.25" placeholder="যেমন: 60"></label></p>
 <p><label>আগের সিজিপিএ (০–৪)<input id="pg" type="number" inputmode="decimal" min="0" max="4" step="0.01" placeholder="যেমন: 3.42"></label></p>
@@ -50,7 +50,7 @@ function total(now,p){
  return{cr,pt,gpa:cr?pt/cr:0,bad:filled&&!ok}}
 function el(tag,props){return Object.assign(document.createElement(tag),props)}
 function update(){
- const a=total(calc(S.flat()),P);$("cgpa").textContent=bn(a.gpa.toFixed(2));
+ const a=total(calc(S.flat()),P);$("cgpa").textContent=bn(a.gpa.toFixed(3));
  $("warn").textContent=a.bad?"ক্রেডিট ও সিজিপিএ (০–৪) দুটোই ঠিকভাবে দিন। না দিলে আগের ফলাফল হিসাবে ধরা হবে না।":"এই হিসাবের সেমিস্টারগুলো নিচের তালিকায় আবার যোগ করবেন না।";
  $("info").textContent="মোট ক্রেডিট: "+bn(a.cr);
  S.forEach((s,i)=>$("g"+i).textContent="জিপিএ "+bn(calc(s).gpa.toFixed(2)));

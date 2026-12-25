@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>সিজিপিএ ক্যালকুলেটর</title>
+<style>
+:root{--bg:#eef1fb;--card:#fff;--ink:#171a33;--mute:#60647f;--main:#4338ca;--line:#d9ddf0}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1020;--card:#1a1c33;--ink:#eceefe;--mute:#a4a8c6;--main:#a5a0ff;--line:#2e3152}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+#top{position:sticky;top:8px;z-index:1;background:linear-gradient(135deg,#312e81,#6d28d9);color:#fff;border-radius:20px;padding:18px;text-align:center}
+#top b{display:block;font-size:56px;line-height:1.1}
+section{background:var(--card);border-radius:16px;padding:14px;margin:14px 0}
+h2{display:flex;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:18px}
+h2 span{color:var(--main)}
+.row{display:grid;grid-template-columns:1fr 62px 118px 34px;gap:6px;margin-bottom:8px}
+input,select,button{font:inherit;width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:8px}
+button{cursor:pointer}.add{color:var(--main);border-style:dashed}
+small{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>সিজিপিএ ক্যালকুলেটর</h1>
+<div id="top"><span>আপনার সিজিপিএ</span><b id="cgpa">০.০০</b><span id="info"></span></div>
+<section><h2>আগের সেমিস্টারগুলোর ফলাফল</h2>
+<p><label>মোট সম্পন্ন ক্রেডিট<input id="pc" type="number" inputmode="decimal" min="0" step="0.25" placeholder="যেমন: 60"></label></p>
+<p><label>আগের সিজিপিএ (০–৪)<input id="pg" type="number" inputmode="decimal" min="0" max="4" step="0.01" placeholder="যেমন: 3.42"></label></p>
+<small id="warn">এই হিসাবের সেমিস্টারগুলো নিচের তালিকায় আবার যোগ করবেন না।</small></section>
+<div id="list"></div>
+<p><button id="sem" class="add">+ নতুন সেমিস্টার</button></p>
+<p><button id="reset">সব মুছে ফেলুন</button></p>
+<small>গ্রেড পয়েন্ট: বাংলাদেশ ইউজিসির অভিন্ন গ্রেডিং পদ্ধতি অনুযায়ী। আপনার বিশ্ববিদ্যালয়ের নিয়ম আলাদা হতে পারে। তথ্য শুধু আপনার ব্রাউজারেই সেভ থাকে।</small>
+</main>
+<script>
+const G=[["A+",4],["A",3.75],["A-",3.5],["B+",3.25],["B",3],["B-",2.75],["C+",2.5],["C",2.25],["D",2],["F",0]];
+const fresh=()=>[[{n:"",c:3,g:""}]];
+let S;try{S=JSON.parse(localStorage.getItem("cgpa"))}catch(e){}
+if(!Array.isArray(S))S=fresh();
+const $=id=>document.getElementById(id);
+let P;try{P=JSON.parse(localStorage.getItem("cgpaPrev"))}catch(e){}
+P=P||{c:"",g:""};
+for(const [id,k] of [["pc","c"],["pg","g"]]){$(id).value=P[k];$(id).oninput=()=>{P[k]=$(id).value;update()}}
+const bn=x=>String(x).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+function calc(rows){let cr=0,pt=0;for(const r of rows){const c=+r.c;if(r.g!==""&&c>0){cr+=c;pt+=c*+r.g}}return{cr,pt,gpa:cr?pt/cr:0}}
+function total(now,p){
+ const c=+p.c,g=+p.g,filled=p.c!==""||p.g!=="",ok=p.c!==""&&p.g!==""&&c>0&&g>=0&&g<=4;
+ const cr=now.cr+(ok?c:0),pt=now.pt+(ok?c*g:0);
+ return{cr,pt,gpa:cr?pt/cr:0,bad:filled&&!ok}}
+function el(tag,props){return Object.assign(document.createElement(tag),props)}
+function update(){
+ const a=total(calc(S.flat()),P);$("cgpa").textContent=bn(a.gpa.toFixed(2));
+ $("warn").textContent=a.bad?"ক্রেডিট ও সিজিপিএ (০–৪) দুটোই ঠিকভাবে দিন। না দিলে আগের ফলাফল হিসাবে ধরা হবে না।":"এই হিসাবের সেমিস্টারগুলো নিচের তালিকায় আবার যোগ করবেন না।";
+ $("info").textContent="মোট ক্রেডিট: "+bn(a.cr);
+ S.forEach((s,i)=>$("g"+i).textContent="জিপিএ "+bn(calc(s).gpa.toFixed(2)));
+ try{localStorage.setItem("cgpa",JSON.stringify(S));localStorage.setItem("cgpaPrev",JSON.stringify(P))}catch(e){}
+}
+function draw(){
+ $("list").replaceChildren(...S.map((rows,i)=>{
+  const box=el("section",{}),h=el("h2",{textContent:"নতুন সেমিস্টার "+bn(i+1)});
+  h.append(el("span",{id:"g"+i}));box.append(h);
+  rows.forEach((r,j)=>{
+   const d=el("div",{className:"row"});
+   const n=el("input",{placeholder:"কোর্সের নাম",value:r.n,oninput:()=>{r.n=n.value;update()}});
+   const c=el("input",{type:"number",min:0,step:0.25,value:r.c,ariaLabel:"ক্রেডিট",oninput:()=>{r.c=c.value;update()}});
+   const g=el("select",{ariaLabel:"গ্রেড",onchange:()=>{r.g=g.value;update()}});
+   g.append(new Option("গ্রেড",""),...G.map(x=>new Option(x[0]+" = "+x[1].toFixed(2),x[1])));g.value=r.g;
+   const x=el("button",{textContent:"×",ariaLabel:"কোর্স মুছুন",onclick:()=>{rows.splice(j,1);if(!rows.length)S.splice(i,1);if(!S.length)S=fresh();draw()}});
+   d.append(n,c,g,x);box.append(d)});
+  box.append(el("button",{className:"add",textContent:"+ কোর্স যোগ করুন",onclick:()=>{rows.push({n:"",c:3,g:""});draw()}}));
+  return box}));
+ update();
+}
+$("sem").onclick=()=>{S.push(fresh()[0]);draw()};
+let sure=false;
+$("reset").onclick=e=>{if(!sure){sure=true;e.target.textContent="নিশ্চিত? আবার চাপুন";return}sure=false;e.target.textContent="সব মুছে ফেলুন";S=fresh();P={c:"",g:""};$("pc").value=$("pg").value="";draw()};
+draw();
+</script>
+</body>
+</html>

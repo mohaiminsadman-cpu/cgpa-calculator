@@ -24,6 +24,10 @@ small{color:var(--mute)}
 <main>
 <h1>সিজিপিএ ক্যালকুলেটর</h1>
 <div id="top"><span>আপনার সিজিপিএ</span><b id="cgpa">০.০০</b><span id="info"></span></div>
+<section><h2>আগের সেমিস্টারগুলোর ফলাফল</h2>
+<p><label>মোট সম্পন্ন ক্রেডিট<input id="pc" type="number" inputmode="decimal" min="0" step="0.25" placeholder="যেমন: 60"></label></p>
+<p><label>আগের সিজিপিএ (০–৪)<input id="pg" type="number" inputmode="decimal" min="0" max="4" step="0.01" placeholder="যেমন: 3.42"></label></p>
+<small id="warn">এই হিসাবের সেমিস্টারগুলো নিচের তালিকায় আবার যোগ করবেন না।</small></section>
 <div id="list"></div>
 <p><button id="sem" class="add">+ নতুন সেমিস্টার</button></p>
 <p><button id="reset">সব মুছে ফেলুন</button></p>
@@ -35,18 +39,26 @@ const fresh=()=>[[{n:"",c:3,g:""}]];
 let S;try{S=JSON.parse(localStorage.getItem("cgpa"))}catch(e){}
 if(!Array.isArray(S))S=fresh();
 const $=id=>document.getElementById(id);
+let P;try{P=JSON.parse(localStorage.getItem("cgpaPrev"))}catch(e){}
+P=P||{c:"",g:""};
+for(const [id,k] of [["pc","c"],["pg","g"]]){$(id).value=P[k];$(id).oninput=()=>{P[k]=$(id).value;update()}}
 const bn=x=>String(x).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
 function calc(rows){let cr=0,pt=0;for(const r of rows){const c=+r.c;if(r.g!==""&&c>0){cr+=c;pt+=c*+r.g}}return{cr,pt,gpa:cr?pt/cr:0}}
+function total(now,p){
+ const c=+p.c,g=+p.g,filled=p.c!==""||p.g!=="",ok=p.c!==""&&p.g!==""&&c>0&&g>=0&&g<=4;
+ const cr=now.cr+(ok?c:0),pt=now.pt+(ok?c*g:0);
+ return{cr,pt,gpa:cr?pt/cr:0,bad:filled&&!ok}}
 function el(tag,props){return Object.assign(document.createElement(tag),props)}
 function update(){
- const a=calc(S.flat());$("cgpa").textContent=bn(a.gpa.toFixed(2));
+ const a=total(calc(S.flat()),P);$("cgpa").textContent=bn(a.gpa.toFixed(2));
+ $("warn").textContent=a.bad?"ক্রেডিট ও সিজিপিএ (০–৪) দুটোই ঠিকভাবে দিন। না দিলে আগের ফলাফল হিসাবে ধরা হবে না।":"এই হিসাবের সেমিস্টারগুলো নিচের তালিকায় আবার যোগ করবেন না।";
  $("info").textContent="মোট ক্রেডিট: "+bn(a.cr);
  S.forEach((s,i)=>$("g"+i).textContent="জিপিএ "+bn(calc(s).gpa.toFixed(2)));
- try{localStorage.setItem("cgpa",JSON.stringify(S))}catch(e){}
+ try{localStorage.setItem("cgpa",JSON.stringify(S));localStorage.setItem("cgpaPrev",JSON.stringify(P))}catch(e){}
 }
 function draw(){
  $("list").replaceChildren(...S.map((rows,i)=>{
-  const box=el("section",{}),h=el("h2",{textContent:"সেমিস্টার "+bn(i+1)});
+  const box=el("section",{}),h=el("h2",{textContent:"নতুন সেমিস্টার "+bn(i+1)});
   h.append(el("span",{id:"g"+i}));box.append(h);
   rows.forEach((r,j)=>{
    const d=el("div",{className:"row"});
@@ -62,7 +74,7 @@ function draw(){
 }
 $("sem").onclick=()=>{S.push(fresh()[0]);draw()};
 let sure=false;
-$("reset").onclick=e=>{if(!sure){sure=true;e.target.textContent="নিশ্চিত? আবার চাপুন";return}sure=false;e.target.textContent="সব মুছে ফেলুন";S=fresh();draw()};
+$("reset").onclick=e=>{if(!sure){sure=true;e.target.textContent="নিশ্চিত? আবার চাপুন";return}sure=false;e.target.textContent="সব মুছে ফেলুন";S=fresh();P={c:"",g:""};$("pc").value=$("pg").value="";draw()};
 draw();
 </script>
 </body>
